@@ -61,7 +61,7 @@
     }
 
     .submit-button {
-        @apply bg-pink-secondary text-white text-2xl w-full h-16 rounded-md hover:cursor-pointer hover:bg-pink-tertiary hover:scale-[1.02] active:scale-100 transition-all duration-200;
+        @apply bg-pink-secondary text-white text-2xl w-full h-16 rounded-md hover:cursor-pointer hover:bg-pink-tertiary hover:scale-[1.02] active:scale-100 transition-all duration-200 disabled:opacity-60 disabled:pointer-events-none;
     }
 
     /* WhoAmI component */

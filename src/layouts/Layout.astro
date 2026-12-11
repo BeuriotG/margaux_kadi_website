@@ -6,6 +6,11 @@ import { Image } from "astro:assets";
 import NavLinks from "../components/NavLinks.astro";
 import BurgerMenu from "../components/BurgerMenu.astro";
 import logo from "../assets/icons/Site Web Logo.png";
+import portrait from "../assets/images/Margaux_Kadi_portrait.jpg";
+
+// Le domaine vient de `site` dans astro.config.mjs
+const canonicalUrl = new URL(Astro.url.pathname, Astro.site).href;
+const portraitUrl = new URL(portrait.src, Astro.site).href;
 
 const navLinks = [
     { title: "Qui je suis", link: "#qui_je_suis" },
@@ -32,7 +37,7 @@ const navLinks = [
             href="https://fonts.googleapis.com/css2?family=Lora:ital,wght@0,400..700;1,400..700&family=Quicksand:wght@300..700&display=swap"
             rel="stylesheet"
         />
-        <link rel="canonical" href="https://margauxkadi.com/" />
+        <link rel="canonical" href={canonicalUrl} />
         <meta name="generator" content={Astro.generator} />
         <meta
             property="og:title"
@@ -57,9 +62,8 @@ const navLinks = [
                 givenName: "Margaux",
                 familyName: "Kadi",
                 jobTitle: "Coach vocale et professeure de technique vocale",
-                image: "/images/Margaux_Kadi_portrait.jpg",
+                image: portraitUrl,
                 sameAs: ["https://www.instagram.com/margauxkadilaurenson/"],
-                email: "margaux.kadi@gmail.com",
                 makesOffer: [
                     {
                         "@type": "Offer",
@@ -88,63 +92,64 @@ const navLinks = [
             })}
         />
     </head>
-    <header
-        class="flex justify-center md:justify-evenly items-center md:h-1/5 w-4/5 m-auto"
-    >
-        <Image
-            src={logo}
-            alt="Logo signature Margaux Kadi"
-            class="shrink-0 md:h-auto w-full min-w-28 max-w-52 md:max-w-64"
-        />
-        <!-- Desktop nav (masqué sur mobile) -->
-        <nav class="hidden md:flex justify-evenly w-4/5 m-3 p-2">
-            {
-                navLinks.map((link) => (
-                    <NavLinks title={link.title} link={link.link} />
-                ))
-            }
-        </nav>
-        <div class="flex shrink-0 justify-center items-start gap-3 md:me-5">
-            <a
-                href="https://www.instagram.com/margauxkadilaurenson/?hl=fr"
-                target="_blank"
-                ><Image
-                    src={instagram}
-                    width={60}
-                    height={60}
-                    alt="logo instagram"
-                /></a
-            >
-            <a
-                href="https://www.facebook.com/margaux.kadi.laurenson"
-                target="_blank"
-                class="hidden md:inline"
-                ><Image
-                    src={facebook}
-                    width={60}
-                    height={60}
-                    alt="logo facebook"
-                /></a
-            >
-        </div>
-        <!-- Burger menu (visible uniquement sur mobile, placé à droite des icônes sociales) -->
-        <BurgerMenu links={navLinks} />
-    </header>
     <body>
+        <header
+            class="flex justify-center md:justify-evenly items-center md:h-1/5 w-4/5 m-auto"
+        >
+            <Image
+                src={logo}
+                widths={[256, 512]}
+                sizes="(min-width: 768px) 256px, 208px"
+                loading="eager"
+                alt="Logo signature Margaux Kadi"
+                class="shrink-0 md:h-auto w-full min-w-28 max-w-52 md:max-w-64"
+            />
+            <!-- Desktop nav (masqué sur mobile) -->
+            <nav class="hidden md:flex justify-evenly w-4/5 m-3 p-2">
+                {
+                    navLinks.map((link) => (
+                        <NavLinks title={link.title} link={link.link} />
+                    ))
+                }
+            </nav>
+            <div class="flex shrink-0 justify-center items-start gap-3 md:me-5">
+                <a
+                    href="https://www.instagram.com/margauxkadilaurenson/?hl=fr"
+                    target="_blank"
+                    ><Image
+                        src={instagram}
+                        width={60}
+                        height={60}
+                        alt="logo instagram"
+                    /></a
+                >
+                <a
+                    href="https://www.facebook.com/margaux.kadi.laurenson"
+                    target="_blank"
+                    class="hidden md:inline"
+                    ><Image
+                        src={facebook}
+                        width={60}
+                        height={60}
+                        alt="logo facebook"
+                    /></a
+                >
+            </div>
+            <!-- Burger menu (visible uniquement sur mobile, placé à droite des icônes sociales) -->
+            <BurgerMenu links={navLinks} />
+        </header>
         <slot />
+
+        <style>
+            html {
+                scroll-behavior: smooth;
+            }
+            html,
+            body {
+                margin: 0;
+                width: 100%;
+                height: 100%;
+            }
+        </style>
     </body>
-
-    <style>
-        html {
-            scroll-behavior: smooth;
-        }
-        html,
-        body {
-            margin: 0;
-            width: 100%;
-            height: 100%;
-        }
-    </style>
-
-
 </html>

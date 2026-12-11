@@ -2,7 +2,6 @@
 import { Image } from "astro:assets";
 import portrait from "../assets/images/202-margaux_kadi-laurenson-web-3.jpg";
 import sur_scene_1 from "../assets/images/sur_scene_1.jpg";
-import sur_scene_2 from "../assets/images/sur_scene_2.png";
 import sur_scene_3 from "../assets/images/sur_scene_3.jpg";
 ---
 
@@ -24,6 +23,8 @@ import sur_scene_3 from "../assets/images/sur_scene_3.jpg";
         >
             <Image
                 src={portrait}
+                widths={[400, 834]}
+                sizes="(min-width: 768px) 25vw, 100vw"
                 alt="Margaux Kadi en tenue année 80, image en noir et blanc"
                 class="img-rounded w-full h-full object-cover"
             />
@@ -88,11 +89,15 @@ import sur_scene_3 from "../assets/images/sur_scene_3.jpg";
         >
             <Image
                 src={sur_scene_1}
+                widths={[320, 640, 960]}
+                sizes="320px"
                 alt="Margaux Kadi sur scène en cabaret"
                 class="img-onstage img-rounded"
             />
             <Image
                 src={sur_scene_3}
+                widths={[320, 640, 960]}
+                sizes="320px"
                 alt="Margaux Kadi sur scène en comédie musicale"
                 class="img-onstage img-rounded"
             />
