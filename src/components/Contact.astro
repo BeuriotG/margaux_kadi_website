@@ -3,14 +3,15 @@ import { Image } from "astro:assets";
 import music_note from "../assets/images/music_notes.svg";
 
 const web3formsKey = import.meta.env.PUBLIC_WEB3FORMS_KEY;
+const instagramUrl = "https://www.instagram.com/margauxkadilaurenson/?hl=fr";
 ---
 
 <section
     id="contact"
-    class="flex flex-col md:flex-row justify-start md:justify-around items-center md:min-h-screen h-full w-full p-5 bg-beige-secondary"
+    class="flex flex-col md:flex-row justify-start md:justify-around items-center min-h-full md:min-h-screen w-full p-5 bg-beige-secondary"
 >
     <div
-        class="flex flex-col flex-start gap-5 md:gap-10 h-auto md:h-full md:w-2/5 md:p-10"
+        class="flex flex-col flex-start gap-5 md:gap-10 h-auto md:self-stretch md:w-2/5 md:p-10"
     >
         <h2
             class="text-center md:text-start text-4xl md:text-6xl text-pink-secondary"
@@ -44,9 +45,10 @@ const web3formsKey = import.meta.env.PUBLIC_WEB3FORMS_KEY;
         </div>
     </div>
     <form
+        id="contact-form"
         action="https://api.web3forms.com/submit"
         method="POST"
-        class="flex flex-col gap-5 h-auto md:h-4/5 w-full md:max-w-2/5 p-6 md:p-10 rounded-2xl bg-white border border-pink-primary/30 shadow-md shadow-pink-primary/15"
+        class="flex flex-col gap-5 h-auto md:min-h-[calc(80vh-2rem)] w-full md:max-w-2/5 p-6 md:p-10 rounded-2xl bg-white border border-pink-primary/30 shadow-md shadow-pink-primary/15"
     >
         <input type="hidden" name="access_key" value={web3formsKey} />
         <input
@@ -63,6 +65,8 @@ const web3formsKey = import.meta.env.PUBLIC_WEB3FORMS_KEY;
                 id="name"
                 class="input-form"
                 placeholder="Votre nom"
+                autocomplete="name"
+                maxlength="100"
                 required
             />
         </label>
@@ -74,6 +78,8 @@ const web3formsKey = import.meta.env.PUBLIC_WEB3FORMS_KEY;
                 id="email"
                 class="input-form"
                 placeholder="votre@email.com"
+                autocomplete="email"
+                maxlength="254"
                 required
             />
         </label>
@@ -85,18 +91,202 @@ const web3formsKey = import.meta.env.PUBLIC_WEB3FORMS_KEY;
                 class="text-area-form resize-none max-h-48 md:max-h-80"
                 rows="3"
                 placeholder="Votre message..."
+                maxlength="5000"
                 required></textarea>
         </label>
+        <div class="@container">
+            <div
+                id="captcha"
+                class="flex items-center justify-center min-h-36 @min-[303px]:min-h-[78px]"
+            >
+                <p class="text-sm text-center text-brown-primary">
+                    Une vérification anti-robot s’affichera ici.
+                </p>
+            </div>
+        </div>
+        <p
+            id="form-status"
+            role="status"
+            class="text-center font-bold text-pink-secondary data-[kind=error]:text-red-primary empty:sr-only"
+        >
+        </p>
+        <p id="form-fallback" class="text-center text-brown-primary" hidden>
+            Vous pouvez aussi m’écrire sur <a
+                href={instagramUrl}
+                target="_blank"
+                class="underline">Instagram</a
+            >.
+        </p>
+        <noscript>
+            <p class="text-center text-brown-primary">
+                Ce formulaire a besoin de JavaScript. Vous pouvez m’écrire sur <a
+                    href={instagramUrl}
+                    class="underline">Instagram</a
+                >.
+            </p>
+        </noscript>
         <button type="submit" class="submit-button">Envoyer</button>
     </form>
 </section>
 
 <script>
+    // Ces contrôles améliorent l'usage mais ne protègent rien : l'API Web3Forms
+    // est appelable sans passer par cette page. La protection vient d'hCaptcha,
+    // vérifié par Web3Forms une fois activé dans son dashboard.
+
+    interface HCaptcha {
+        render(
+            container: HTMLElement,
+            options: { sitekey: string; size: "normal" | "compact" },
+        ): string;
+        getResponse(widgetId: string): string;
+        reset(widgetId: string): void;
+    }
+    const hcaptchaWindow = window as Window & {
+        hcaptcha?: HCaptcha;
+        onHcaptchaLoad?: () => void;
+    };
+
+    // Clé publique fournie par Web3Forms ; en dev, clé de test officielle d'hCaptcha
+    const HCAPTCHA_SITE_KEY = import.meta.env.DEV
+        ? "10000000-ffff-ffff-ffff-000000000001"
+        : "50b2fe65-b00b-4b9e-ad62-3ba471098be2";
+    const HCAPTCHA_NORMAL_WIDTH = 303;
+    const SEND_TIMEOUT_MS = 15_000;
+
+    const form = document.getElementById("contact-form") as HTMLFormElement;
     const textarea = document.getElementById("message") as HTMLTextAreaElement;
+    const captchaBox = document.getElementById("captcha") as HTMLElement;
+    const status = document.getElementById("form-status") as HTMLElement;
+    const fallback = document.getElementById("form-fallback") as HTMLElement;
+    const button = form.querySelector(".submit-button") as HTMLButtonElement;
+    const fields = form.querySelectorAll<
+        HTMLInputElement | HTMLTextAreaElement
+    >("#name, #email, #message");
+
+    // Agrandissement automatique du message
     const maxHeight = parseInt(getComputedStyle(textarea).maxHeight);
     textarea.addEventListener("input", () => {
         textarea.style.height = "auto";
         textarea.style.height =
             Math.min(textarea.scrollHeight, maxHeight) + "px";
+    });
+
+    function showStatus(kind: "success" | "error" | "none", message = "") {
+        status.dataset.kind = kind;
+        status.textContent = message;
+        fallback.hidden = true;
+    }
+
+    /** Erreur que le visiteur ne peut pas corriger : on propose Instagram. */
+    function showFailure(message: string) {
+        showStatus("error", message);
+        fallback.hidden = false;
+    }
+
+    // hCaptcha, chargé seulement quand le visiteur touche au formulaire
+    let captchaId: string | undefined;
+    let captchaLoading = false;
+
+    function loadCaptcha() {
+        if (captchaLoading || captchaId !== undefined) return;
+        captchaLoading = true;
+
+        hcaptchaWindow.onHcaptchaLoad = () => {
+            captchaBox.replaceChildren();
+            captchaId = hcaptchaWindow.hcaptcha!.render(captchaBox, {
+                sitekey: HCAPTCHA_SITE_KEY,
+                size:
+                    captchaBox.clientWidth < HCAPTCHA_NORMAL_WIDTH
+                        ? "compact"
+                        : "normal",
+            });
+        };
+
+        const script = document.createElement("script");
+        script.src =
+            "https://js.hcaptcha.com/1/api.js?onload=onHcaptchaLoad&render=explicit&recaptchacompat=off&hl=fr";
+        script.async = true;
+        script.addEventListener("error", () => {
+            script.remove();
+            captchaLoading = false;
+            showFailure(
+                "La vérification anti-robot n’a pas pu se charger. Un bloqueur de publicité peut en être la cause.",
+            );
+        });
+        document.head.append(script);
+    }
+
+    form.addEventListener("focusin", loadCaptcha);
+
+    function getCaptchaToken() {
+        return captchaId === undefined
+            ? ""
+            : (hcaptchaWindow.hcaptcha?.getResponse(captchaId) ?? "");
+    }
+
+    /** Retire espaces superflus et caractères de contrôle (sauf tabulations et sauts de ligne). */
+    function cleanFields() {
+        for (const field of fields) {
+            field.value = field.value
+                .normalize("NFC")
+                .replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/g, "")
+                .trim();
+        }
+    }
+
+    function setSending(value: boolean) {
+        button.disabled = value;
+        button.textContent = value ? "Envoi en cours…" : "Envoyer";
+    }
+
+    form.addEventListener("submit", async (event) => {
+        event.preventDefault();
+        if (button.disabled) return;
+
+        // Un champ rempli d'espaces devient vide : on relance la validation native
+        cleanFields();
+        if (!form.reportValidity()) return;
+
+        if (!getCaptchaToken()) {
+            showStatus("error", "Merci de cocher la case anti-robot.");
+            loadCaptcha();
+            return;
+        }
+
+        showStatus("none");
+        setSending(true);
+        try {
+            const response = await fetch(form.action, {
+                method: "POST",
+                body: new FormData(form),
+                headers: { Accept: "application/json" },
+                signal: AbortSignal.timeout(SEND_TIMEOUT_MS),
+            });
+            const result = await response.json().catch(() => null);
+
+            if (response.ok && result?.success) {
+                form.reset();
+                textarea.style.height = "";
+                showStatus("success", "Merci ! Votre message a bien été envoyé.");
+            } else if (response.status === 429) {
+                showFailure(
+                    "Trop de messages ont été envoyés. Merci de réessayer dans une heure.",
+                );
+            } else {
+                showFailure("L’envoi a échoué. Merci de réessayer plus tard.");
+            }
+        } catch (error) {
+            // Après un délai dépassé, le message est peut-être parti : pas de renvoi automatique
+            showFailure(
+                error instanceof DOMException && error.name === "TimeoutError"
+                    ? "Pas de réponse du serveur. Votre message est peut-être parti, attendez un peu avant de réessayer."
+                    : "L’envoi a échoué. Vérifiez votre connexion et réessayez.",
+            );
+        } finally {
+            // Un jeton hCaptcha ne sert qu'une fois
+            if (captchaId !== undefined) hcaptchaWindow.hcaptcha?.reset(captchaId);
+            setSending(false);
+        }
     });
 </script>
