@@ -53,6 +53,7 @@ Trois priorités ont guidé le développement : **un chargement rapide, un bon r
 
 **Référencement**
 - HTML statique, balises OpenGraph, URL canonique et données structurées Schema.org
+- Sitemap et `robots.txt` générés au build à partir du domaine configuré
 
 **Déploiement continu**
 - Chaque mise à jour de `main` est construite et publiée automatiquement
@@ -75,7 +76,9 @@ flowchart LR
 
 ```text
 src/
-├── pages/index.astro      Page unique, assemble les sections
+├── pages/
+│   ├── index.astro        Page unique, assemble les sections
+│   └── robots.txt.ts      robots.txt pointant vers le sitemap
 ├── layouts/Layout.astro   En-tête, navigation et référencement
 ├── components/
 │   ├── Home.astro         Accueil
