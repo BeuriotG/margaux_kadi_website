@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://margauxkadilaurenson.fr/sitemap-index.xml
